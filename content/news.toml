@@ -10,6 +10,11 @@
 # Edit or delete them as you like. The dates on the 2026 paper items are approximate.
 
 [[item]]
+date = "2026-12"
+kind = "grant"
+text = "New $11.5M NSF OAC award: **CI Compass II**, *Navigating the SI Landscape for Robust Data Lifecycles Across Research Infrastructures*, which renews [CI Compass](https://ci-compass.org/) to help NSF Research Infrastructures adopt super intelligence (SI) technologies across their data lifecycles, led by USC/ISI with RENCI, Texas Tech, Notre Dame and Indiana University."
+
+[[item]]
 date = "2026-10"
 kind = "award"
 text = "**Best Paper Award** at WORKS '26 (SC'26) for *RLSA: Adaptive LLM Gating for Multi-Agent HPC Scheduling Agents*."

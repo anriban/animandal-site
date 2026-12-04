@@ -8,6 +8,17 @@
 #   year, title, event, date (text), recipients, paper (optional), url (optional)
 
 [[grant]]
+title = "CI Compass II: Navigating the SI Landscape for Robust Data Lifecycles Across Research Infrastructures"
+agency = "NSF"
+program = "Office of Advanced Cyberinfrastructure (OAC)"
+award = "2626158"
+role = "Co-PI"
+start = "Dec 2026"
+end = "Nov 2031"
+amount = "$11,500,000"
+collaborators = ["USC/ISI (Lead)", "RENCI", "Texas Tech University", "University of Notre Dame", "Indiana University"]
+
+[[grant]]
 title = "CSSI: Frameworks: Applying Artificial Intelligence Advances to the Next Generation of Workflow Management on Modern Cyberinfrastructure"
 agency = "NSF"
 program = "Office of Advanced Cyberinfrastructure (OAC)"
