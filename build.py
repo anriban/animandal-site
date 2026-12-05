@@ -270,12 +270,125 @@ def pub_types(pub):
     return [t] if isinstance(t, str) else list(t)
 
 
+# ------------------------------------------------------------------ BibTeX
+
+BIB_TYPES = {
+    "journal": ("article", "journal"),
+    "conference": ("inproceedings", "booktitle"),
+    "workshop": ("inproceedings", "booktitle"),
+    "poster": ("inproceedings", "booktitle"),
+    "chapter": ("incollection", "booktitle"),
+    "report": ("techreport", "institution"),
+    "preprint": ("misc", "howpublished"),
+    "thesis": ("phdthesis", "school"),
+}
+MONTH_RE = r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?"
+DOI_RE = r"10\.\d{4,9}/[^\s,;]+"
+PAGES_RE = r"(?:pp\.?|p\.|pages|page\(s\):)\s*(\d+)\s*[-–]+\s*(\d+)"
+TITLE_STOPWORDS = {"a", "an", "the", "on", "of", "for", "in", "to", "and", "towards", "toward"}
+
+
+def bib_doi(pub):
+    """DOI from the paper URL if it is a DOI link, else from the venue text."""
+    for text in (pub.get("url", ""), pub["venue"]):
+        m = re.search(DOI_RE, text)
+        if m and (text is pub["venue"] or re.search(r"doi", text, re.I)):
+            return m.group(0).rstrip(".")
+    return ""
+
+
+def bib_authors(authors):
+    """'A. Mandal, P. Ruth, and E. Deelman' -> 'A. Mandal and P. Ruth and E. Deelman'."""
+    parts = [p.strip() for p in re.split(r",\s*(?:and\s+)?|\s+and\s+", authors) if p.strip()]
+    # "Mandal, A., Bayer, F." style: pair each surname with the initials that follow it
+    if len(parts) > 1 and all(re.fullmatch(r"(?:[A-Z]\.\s*)+", p) for p in parts[1::2]):
+        parts = [f"{a}, {b}" for a, b in zip(parts[::2], parts[1::2])]
+    # "Thareja K" style: surname then bare initials
+    parts = [re.sub(r"^(.+?)\s+([A-Z]{1,3})$", lambda m: f"{m.group(1)}, {'. '.join(m.group(2))}.", p) for p in parts]
+    return " and ".join(p for p in parts if len(p) > 1)
+
+
+def bib_venue(venue):
+    """The venue text without DOIs, URLs, pages, ISSN and the trailing date: what's left is the journal or booktitle."""
+    v = re.sub(r"(?:doi\s*[:=]\s*)?(?:https?://\S+|" + DOI_RE + r")", "", venue, flags=re.I)
+    v = re.sub(r"\bdoi\s*[:=]?", "", v, flags=re.I)
+    v = re.sub(PAGES_RE + r"\.?", "", v)
+    v = re.sub(r"ISSN [\dX-]+|isbn [\d-]+", "", v, flags=re.I)
+    v = re.sub(r"(?:,?\s*" + MONTH_RE + r"(?:[-–]" + MONTH_RE + r")?(?:\s+\d{1,2}(?:th)?,?)?)?\s+(?:19|20)\d\d\s*$", "", v.strip())
+    v = re.sub(r"(?<=[,.])(?:\s+[,.])+", "", v)  # punctuation left behind by the removals (", ," but not "F.,")
+    v = re.sub(r"\s{2,}", " ", v)
+    return v.strip(" ,.;")
+
+
+def bib_escape(s):
+    return re.sub(r"(?<!\\)([&%#_$])", r"\\\1", s)
+
+
+def bib_keys(pubs):
+    """Citation keys like mandal2026swarm, unique across the whole list."""
+    seen = {}
+    for pub in pubs:
+        # first author's surname: drop initials, whether they come before ("A. Mandal") or after ("Thareja K")
+        first = re.split(r",\s*|\s+and\s+", pub["authors"])[0].strip()
+        tokens = [t for t in first.split() if not re.fullmatch(r"(?:[A-Z]\.?-?)+", t)]
+        last = tokens[-1] if tokens else first
+        last = re.sub(r"[^a-z]", "", last.lower().encode("ascii", "ignore").decode())
+        word = next((w for w in re.findall(r"[a-z0-9]+", pub["title"].lower()) if w not in TITLE_STOPWORDS), "")
+        base = f"{last}{pub['year']}{word}"
+        n = seen.get(base, 0)
+        seen[base] = n + 1
+        pub["_bibkey"] = base if n == 0 else f"{base}{'abcdefghijklmnopqrstuvwxyz'[n]}"
+
+
+def bibtex(pub):
+    """A BibTeX record for a publication: the `bibtex` field verbatim if set, else built from the other fields."""
+    if pub.get("bibtex"):
+        return pub["bibtex"].strip()
+    kind, venue_field = BIB_TYPES.get(pub_types(pub)[0], ("misc", "howpublished"))
+    venue = pub["venue"]
+    fields = [("title", "{" + pub["title"] + "}"), ("author", bib_authors(pub["authors"]))]
+    cleaned = bib_venue(venue)
+    if kind == "phdthesis":
+        school = next((s.strip() for s in venue.split(",") if "University" in s), cleaned)
+        fields += [("school", school), ("note", cleaned)]
+    elif cleaned:
+        fields.append((venue_field, cleaned))
+    if kind == "article":
+        m = re.search(r"\b(?:vol\.?|volume:?)\s*(\d+)", venue, re.I)
+        if m:
+            fields.append(("volume", m.group(1)))
+        m = re.search(r"\b(?:no\.|issue:?|iss\.)\s*(\d+)", venue, re.I)
+        if m:
+            fields.append(("number", m.group(1)))
+    m = re.search(PAGES_RE, venue)
+    if m:
+        fields.append(("pages", f"{m.group(1)}--{m.group(2)}"))
+    fields.append(("year", str(pub["year"])))
+    months = re.findall(MONTH_RE, venue)
+    if months:
+        fields.append(("month", months[-1].lower()))
+    doi = bib_doi(pub)
+    if doi:
+        fields.append(("doi", doi))
+    if pub.get("url"):
+        fields.append(("url", pub["url"]))
+    if pub.get("status"):
+        fields.append(("note", pub["status"][:1].upper() + pub["status"][1:]))
+    width = max(len(k) for k, _ in fields)
+    body = ",\n".join(
+        f"  {k.ljust(width)} = {v if k == 'month' else '{' + (v if k in ('url', 'doi') else bib_escape(v)) + '}'}"
+        for k, v in fields)
+    return f"@{kind}{{{pub['_bibkey']},\n{body}\n}}"
+
+
 def pub_item(pub, names):
     links = []
     if pub.get("url"):
         links.append(link(pub["url"], "Paper", "pub-link"))
     if pub.get("pdf"):
         links.append(link(pub["pdf"], "PDF", "pub-link"))
+    bib_id = f'bib-{pub["_bibkey"]}'
+    links.append(f'<button type="button" class="pub-link pub-bib" aria-expanded="false" aria-controls="{bib_id}">BibTeX</button>')
     types = pub_types(pub)
     meta = [f'<span class="tag">{esc(PUB_TYPES.get(t, t))}</span>' for t in types]
     if pub.get("status"):
@@ -290,6 +403,7 @@ def pub_item(pub, names):
   <h3 class="pub-title">{title}</h3>
   <p class="pub-authors">{highlight(pub["authors"], names)}</p>
   <p class="pub-line"><span class="pub-venue">{md(pub["venue"])}</span> <span class="pub-meta">{"".join(meta)}{"".join(links)}</span></p>
+  <div class="bib" id="{bib_id}" hidden><pre>{esc(bibtex(pub))}</pre><button type="button" class="bib-copy">Copy</button></div>
 </li>"""
 
 
@@ -665,6 +779,7 @@ def build():
 
     # stable sorts: newest first, file order kept within equal keys
     pubs.sort(key=lambda x: -int(x["year"]))
+    bib_keys(pubs)
     news.sort(key=lambda n: str(n["date"]), reverse=True)
     media.sort(key=lambda m: str(m["date"]), reverse=True)
 

@@ -1,4 +1,4 @@
-// Theme toggle, mobile menu, and publication search/filter. No dependencies.
+// Theme toggle, mobile menu, BibTeX panels, and publication search/filter. No dependencies.
 (function () {
   var root = document.documentElement;
 
@@ -39,6 +39,39 @@
       btn.setAttribute("aria-expanded", String(open));
     });
     box.appendChild(btn);
+  });
+
+  // ---- BibTeX: the button shows the record under the paper; Copy puts it on the clipboard
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".pub-bib, .bib-copy");
+    if (!btn) return;
+    if (btn.classList.contains("pub-bib")) {
+      var box = document.getElementById(btn.getAttribute("aria-controls"));
+      box.hidden = !box.hidden;
+      btn.setAttribute("aria-expanded", String(!box.hidden));
+      return;
+    }
+    var pre = btn.parentNode.querySelector("pre");
+    function done(ok) {
+      btn.textContent = ok ? "Copied" : "Press Ctrl+C";
+      setTimeout(function () { btn.textContent = "Copy"; }, 1500);
+    }
+    function fallback() {
+      // select the text so the user can copy it by hand if the clipboard API is unavailable
+      var range = document.createRange();
+      range.selectNodeContents(pre);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) {}
+      done(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(pre.textContent).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
   });
 
   // ---- publications

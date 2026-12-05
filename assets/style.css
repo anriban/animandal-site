@@ -261,6 +261,21 @@ img { max-width: 100%; display: block; }
   border: 1px solid var(--accent); border-radius: 3px; text-transform: uppercase; letter-spacing: .03em;
 }
 .pub-link:hover { background: var(--accent); color: var(--bg); text-decoration: none; }
+button.pub-link { background: none; color: var(--accent); font-family: var(--sans); cursor: pointer; }
+.pub-bib[aria-expanded="true"] { background: var(--accent); color: var(--bg); }
+.bib { position: relative; margin: 8px 0 2px; }
+.bib pre {
+  margin: 0; padding: 10px 12px; padding-right: 64px; max-height: 320px; overflow: auto;
+  background: var(--bg-alt); border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--text); font: .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.bib-copy {
+  position: absolute; top: 8px; right: 8px; cursor: pointer;
+  background: var(--surface); color: var(--accent); border: 1px solid var(--line-strong); border-radius: 3px;
+  font: 600 .76rem/1.6 var(--sans); padding: 0 8px;
+}
+.bib-copy:hover { border-color: var(--accent); }
 
 .pubs-page { padding-top: 18px; }
 .pubs-page .chips { margin-bottom: 14px; }
@@ -377,7 +392,7 @@ img { max-width: 100%; display: block; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media print {
-  .site-header, .pub-tools, .year-jump, .site-footer { display: none; }
+  .site-header, .pub-tools, .year-jump, .site-footer, .pub-bib, .bib { display: none; }
   .section.alt { background: none; }
   body { background: #fff; color: #000; font-size: 11pt; }
   a { color: #000; }

@@ -47,6 +47,8 @@ selected = true            # optional; also lists it on the home page
 
 Your name is bolded automatically. The name variants are listed in `highlight_author` in `site.toml`.
 
+Each publication gets a **BibTeX** button on the site that shows a record built from these fields (the DOI comes from `url` or the venue text, and pages and month from the venue). If the generated record for a paper is off, paste a correct one into an optional `bibtex = '''...'''` field and the site shows it verbatim.
+
 **Add a news item:** add a block at the top of `content/news.toml`:
 
 ```toml

@@ -15,6 +15,8 @@
 #   status   optional, e.g. "to appear" or "under review"
 #   award    optional, e.g. "Best Paper Award"
 #   selected optional, true = also shown under "Selected publications" on the home page
+#   bibtex   optional, a hand-written BibTeX record (use a '''...''' string) shown by the site's
+#            BibTeX button; without it the record is generated from the fields above
 
 [[publication]]
 year = 2026
@@ -615,7 +617,7 @@ url = "https://doi.org/10.1109/ipdpsw.2016.202"
 year = 2016
 title = "ExoGENI: A Multi-Domain Infrastructure-as-a-Service Testbed"
 authors = "I. Baldin, J. Chase, Y. Xin, A. Mandal, P. Ruth, C. Castillo, V. Orlikowski, C. Heermann, and J. Mills"
-venue = "Rick McGeer, Mark Berman, Chip Elliott, Robert Ricci, Eds., The GENI Book, Chapter, pp 279-315, Springer International Publishing, isbn 978-3-319-33769-2, doi: 10.1007/978-3-319-33769-2 13, 2016"
+venue = "Rick McGeer, Mark Berman, Chip Elliott, Robert Ricci, Eds., The GENI Book, Chapter, pp 279-315, Springer International Publishing, isbn 978-3-319-33769-2, doi: 10.1007/978-3-319-33769-2_13, 2016"
 type = "chapter"
 url = "https://doi.org/10.1007/978-3-319-33769-2_13"
 
