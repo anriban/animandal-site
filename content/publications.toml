@@ -49,20 +49,18 @@ selected = true
 year = 2026
 title = "SWARM+: Scalable and Resilient Multi-Agent Consensus for Decentralized Data-Aware Workload Management"
 authors = "K. Thareja, K. Raghavan, H. Safri, A. Mandal, and E. Deelman"
-venue = "22nd IEEE International Conference on eScience (eScience), Naples, Italy, September 2026"
+venue = "22nd IEEE International Conference on eScience (eScience), pp. 328-336, doi: 10.1109/escience70237.2026.00046, Naples, Italy, September 2026"
 type = "conference"
-url = ""
-status = "to appear"
+url = "https://doi.org/10.1109/escience70237.2026.00046"
 selected = true
 
 [[publication]]
 year = 2026
 title = "AI-Assisted Computational Reproducibility on the FABRIC Testbed"
 authors = "K. Thareja, P. Ruth, B. Aldikacti, A. Mandal, and M. Zink"
-venue = "22nd IEEE International Conference on eScience (eScience), Naples, Italy, September 2026"
+venue = "22nd IEEE International Conference on eScience (eScience), pp. 393-402, doi: 10.1109/escience70237.2026.00054, Naples, Italy, September 2026"
 type = "conference"
-url = ""
-status = "to appear"
+url = "https://doi.org/10.1109/escience70237.2026.00054"
 selected = true
 
 [[publication]]
