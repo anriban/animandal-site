@@ -15,8 +15,8 @@
 #   status   optional, e.g. "to appear" or "under review"
 #   award    optional, e.g. "Best Paper Award"
 #   selected optional, true = also shown under "Selected publications" on the home page
-#   bibtex   optional, a hand-written BibTeX record (use a '''...''' string) shown by the site's
-#            BibTeX button; without it the record is generated from the fields above
+#   bibtex   optional, a hand-written BibTeX record (use a '''...''' string) shown in the BibTeX
+#            tab of the site's Cite button; without it the record is generated from the fields above
 
 [[publication]]
 year = 2026

@@ -304,7 +304,8 @@ def bib_authors(authors):
     if len(parts) > 1 and all(re.fullmatch(r"(?:[A-Z]\.\s*)+", p) for p in parts[1::2]):
         parts = [f"{a}, {b}" for a, b in zip(parts[::2], parts[1::2])]
     # "Thareja K" style: surname then bare initials
-    parts = [re.sub(r"^(.+?)\s+([A-Z]{1,3})$", lambda m: f"{m.group(1)}, {'. '.join(m.group(2))}.", p) for p in parts]
+    parts = [p if re.search(r"\s(?:II|III|IV)$", p) else
+             re.sub(r"^(.+?)\s+([A-Z]{1,3})$", lambda m: f"{m.group(1)}, {'. '.join(m.group(2))}.", p) for p in parts]
     return " and ".join(p for p in parts if len(p) > 1)
 
 
@@ -340,45 +341,189 @@ def bib_keys(pubs):
         pub["_bibkey"] = base if n == 0 else f"{base}{'abcdefghijklmnopqrstuvwxyz'[n]}"
 
 
+def cite_parts(pub):
+    """The pieces every citation style needs, pulled out of the free-form venue text."""
+    venue = pub["venue"]
+    kind = BIB_TYPES.get(pub_types(pub)[0], ("misc", "howpublished"))[0]
+    container = bib_venue(venue)
+    c = {"kind": kind, "container": container, "volume": "", "number": "", "pages": None, "month": "",
+         "doi": bib_doi(pub), "url": pub.get("url", ""), "status": pub.get("status", "")}
+    if kind == "phdthesis":
+        c["school"] = next((x.strip() for x in venue.split(",") if "University" in x), container)
+    if kind == "article":
+        m = re.search(r"\b(?:vol\.?|volume:?)\s*(\d+)", venue, re.I)
+        c["volume"] = m.group(1) if m else ""
+        m = re.search(r"\b(?:no\.|issue:?|iss\.)\s*(\d+)", venue, re.I)
+        c["number"] = m.group(1) if m else ""
+    m = re.search(PAGES_RE, venue)
+    if m:
+        c["pages"] = (m.group(1), m.group(2))
+    months = re.findall(MONTH_RE, venue)
+    if months:
+        c["month"] = months[-1]
+    return c
+
+
 def bibtex(pub):
     """A BibTeX record for a publication: the `bibtex` field verbatim if set, else built from the other fields."""
     if pub.get("bibtex"):
         return pub["bibtex"].strip()
+    c = cite_parts(pub)
     kind, venue_field = BIB_TYPES.get(pub_types(pub)[0], ("misc", "howpublished"))
-    venue = pub["venue"]
     fields = [("title", "{" + pub["title"] + "}"), ("author", bib_authors(pub["authors"]))]
-    cleaned = bib_venue(venue)
     if kind == "phdthesis":
-        school = next((s.strip() for s in venue.split(",") if "University" in s), cleaned)
-        fields += [("school", school), ("note", cleaned)]
-    elif cleaned:
-        fields.append((venue_field, cleaned))
-    if kind == "article":
-        m = re.search(r"\b(?:vol\.?|volume:?)\s*(\d+)", venue, re.I)
-        if m:
-            fields.append(("volume", m.group(1)))
-        m = re.search(r"\b(?:no\.|issue:?|iss\.)\s*(\d+)", venue, re.I)
-        if m:
-            fields.append(("number", m.group(1)))
-    m = re.search(PAGES_RE, venue)
-    if m:
-        fields.append(("pages", f"{m.group(1)}--{m.group(2)}"))
+        fields += [("school", c["school"]), ("note", c["container"])]
+    elif c["container"]:
+        fields.append((venue_field, c["container"]))
+    if c["volume"]:
+        fields.append(("volume", c["volume"]))
+    if c["number"]:
+        fields.append(("number", c["number"]))
+    if c["pages"]:
+        fields.append(("pages", "--".join(c["pages"])))
     fields.append(("year", str(pub["year"])))
-    months = re.findall(MONTH_RE, venue)
-    if months:
-        fields.append(("month", months[-1].lower()))
-    doi = bib_doi(pub)
-    if doi:
-        fields.append(("doi", doi))
-    if pub.get("url"):
-        fields.append(("url", pub["url"]))
-    if pub.get("status"):
-        fields.append(("note", pub["status"][:1].upper() + pub["status"][1:]))
+    if c["month"]:
+        fields.append(("month", c["month"].lower()))
+    if c["doi"]:
+        fields.append(("doi", c["doi"]))
+    if c["url"]:
+        fields.append(("url", c["url"]))
+    if c["status"]:
+        fields.append(("note", c["status"][:1].upper() + c["status"][1:]))
     width = max(len(k) for k, _ in fields)
     body = ",\n".join(
         f"  {k.ljust(width)} = {v if k == 'month' else '{' + (v if k in ('url', 'doi') else bib_escape(v)) + '}'}"
         for k, v in fields)
     return f"@{kind}{{{pub['_bibkey']},\n{body}\n}}"
+
+
+# ------------------------------------------------------------------ APA, MLA, IEEE
+# Each returns HTML (italics as <em>); the page copies it both as rich text and as plain text.
+
+IEEE_MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.", "Jul.", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."]
+MLA_MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."]
+NAME_SUFFIXES = {"Jr.", "Jr", "II", "III", "IV"}
+
+
+def author_names(authors):
+    """[(given, family), ...] from any of the author formats used in publications.toml."""
+    names = []
+    for a in bib_authors(authors).split(" and "):
+        if "," in a:
+            family, given = (x.strip() for x in a.split(",", 1))
+        else:
+            *given, family = a.split()
+            if family in NAME_SUFFIXES and given:  # "C. F. Vardeman II"
+                family = f"{given.pop()} {family}"
+            given = " ".join(given)
+        names.append((given, family))
+    return names
+
+
+def initials(given):
+    """'Suman' -> 'S.', 'R. M.' -> 'R. M.', 'Shih-Wen' -> 'S.-W.'"""
+    return " ".join("-".join(p[0] + "." for p in w.split("-") if p) for w in given.split())
+
+
+def period(s):
+    """End a sentence with a period unless it already ends in punctuation."""
+    return s if s[-1:] in ".?!" else s + "."
+
+
+def cite_doi_url(c):
+    return f"https://doi.org/{c['doi']}" if c["doi"] else c["url"]
+
+
+def apa(pub):
+    c, names = cite_parts(pub), author_names(pub["authors"])
+    people = [f"{f}, {initials(g)}" if g else f for g, f in names]
+    if len(people) > 20:  # APA 7: first 19, an ellipsis, then the last author
+        authors = ", ".join(people[:19]) + ", . . . " + people[-1]
+    elif len(people) > 1:
+        authors = ", ".join(people[:-1]) + ", & " + people[-1]
+    else:
+        authors = people[0]
+    date = "in press" if c["status"] else str(pub["year"])
+    pages = "–".join(c["pages"]) if c["pages"] else ""
+    title = esc(pub["title"])
+    where = esc(c["container"])
+    if c["kind"] == "article":
+        vol = f", <em>{c['volume']}</em>" if c["volume"] else ""
+        num = f"({c['number']})" if c["number"] else ""
+        source = f"<em>{where}</em>{vol}{num}{', ' + pages if pages else ''}."
+        text = f"{period(title)} {source}"
+    elif c["kind"] in ("inproceedings", "incollection"):
+        text = f"{period(title)} In <em>{where}</em>{f' (pp. {pages})' if pages else ''}."
+    else:
+        text = f"<em>{period(title)}</em> {period(where)}" if where else f"<em>{period(title)}</em>"
+    link_ = cite_doi_url(c)
+    return f"{esc(period(authors))} ({date}). {text}" + (f" {esc(link_)}" if link_ else "")
+
+
+def mla(pub):
+    c, names = cite_parts(pub), author_names(pub["authors"])
+    g0, f0 = names[0]
+    first = f"{f0}, {g0}" if g0 else f0
+    if len(names) == 1:
+        authors = first
+    elif len(names) == 2:
+        authors = f"{first}, and {' '.join(x for x in names[1] if x)}"
+    else:
+        authors = f"{first}, et al"
+    parts = [f"<em>{esc(c['container'])}</em>"] if c["container"] else []
+    if c["volume"]:
+        parts.append(f"vol. {c['volume']}")
+    if c["number"]:
+        parts.append(f"no. {c['number']}")
+    parts.append(f"{MLA_MONTHS[MONTHS.index(c['month'][:3])]} {pub['year']}" if c["month"] else str(pub["year"]))
+    if c["pages"]:
+        parts.append("pp. " + "-".join(c["pages"]))
+    link_ = cite_doi_url(c)
+    if link_:
+        parts.append(esc(link_))
+    title = esc(pub["title"])
+    return f"{esc(period(authors))} “{period(title)}” {period(', '.join(parts))}"
+
+
+def ieee(pub):
+    c, names = cite_parts(pub), author_names(pub["authors"])
+    people = [f"{initials(g)} {f}".strip() for g, f in names]
+    authors = f"{people[0]} et al." if len(people) > 6 else (
+        " and ".join(people) if len(people) <= 2 else ", ".join(people[:-1]) + ", and " + people[-1])
+    when = f"{IEEE_MONTHS[MONTHS.index(c['month'][:3])]} {pub['year']}" if c["month"] else str(pub["year"])
+    parts = [f"<em>{esc(c['container'])}</em>"] if c["container"] else []
+    if c["kind"] in ("inproceedings", "incollection") and parts:
+        parts[0] = "in " + parts[0]
+    if c["volume"]:
+        parts.append(f"vol. {c['volume']}")
+    if c["number"]:
+        parts.append(f"no. {c['number']}")
+    if c["pages"]:
+        parts.append("pp. " + "–".join(c["pages"]))
+    parts.append(when)
+    if c["status"]:
+        parts.append(esc(c["status"]))
+    if c["doi"]:
+        parts.append(f"doi: {esc(c['doi'])}")
+    cited = f"{esc(authors)}, “{esc(pub['title'])},” {period(', '.join(parts))}"
+    # IEEE ends a web source with the bare URL, no closing period
+    return cited + (f" [Online]. Available: {esc(c['url'])}" if c["url"] and not c["doi"] else "")
+
+
+CITE_STYLES = [("bibtex", "BibTeX"), ("apa", "APA"), ("mla", "MLA"), ("ieee", "IEEE")]
+
+
+def cite_box(pub, cite_id):
+    """The panel the Cite button opens: one tab per style, each with its own copyable text."""
+    tabs, panes = [], []
+    for i, (key, label) in enumerate(CITE_STYLES):
+        on = i == 0
+        tabs.append(f'<button type="button" role="tab" class="cite-tab" data-style="{key}" '
+                    f'aria-selected="{str(on).lower()}">{label}</button>')
+        body = f"<pre>{esc(bibtex(pub))}</pre>" if key == "bibtex" else f"<p>{globals()[key](pub)}</p>"
+        panes.append(f'<div class="cite-text" role="tabpanel" data-style="{key}"{"" if on else " hidden"}>{body}</div>')
+    return (f'<div class="cite" id="{cite_id}" hidden><div class="cite-head"><div class="cite-tabs" role="tablist">{"".join(tabs)}</div>'
+            f'<button type="button" class="cite-copy">Copy</button></div>{"".join(panes)}</div>')
 
 
 def pub_item(pub, names):
@@ -387,8 +532,8 @@ def pub_item(pub, names):
         links.append(link(pub["url"], "Paper", "pub-link"))
     if pub.get("pdf"):
         links.append(link(pub["pdf"], "PDF", "pub-link"))
-    bib_id = f'bib-{pub["_bibkey"]}'
-    links.append(f'<button type="button" class="pub-link pub-bib" aria-expanded="false" aria-controls="{bib_id}">BibTeX</button>')
+    cite_id = f'cite-{pub["_bibkey"]}'
+    links.append(f'<button type="button" class="pub-link pub-cite" aria-expanded="false" aria-controls="{cite_id}">Cite</button>')
     types = pub_types(pub)
     meta = [f'<span class="tag">{esc(PUB_TYPES.get(t, t))}</span>' for t in types]
     if pub.get("status"):
@@ -403,7 +548,7 @@ def pub_item(pub, names):
   <h3 class="pub-title">{title}</h3>
   <p class="pub-authors">{highlight(pub["authors"], names)}</p>
   <p class="pub-line"><span class="pub-venue">{md(pub["venue"])}</span> <span class="pub-meta">{"".join(meta)}{"".join(links)}</span></p>
-  <div class="bib" id="{bib_id}" hidden><pre>{esc(bibtex(pub))}</pre><button type="button" class="bib-copy">Copy</button></div>
+  {cite_box(pub, cite_id)}
 </li>"""
 
 

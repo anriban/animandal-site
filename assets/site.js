@@ -1,4 +1,4 @@
-// Theme toggle, mobile menu, BibTeX panels, and publication search/filter. No dependencies.
+// Theme toggle, mobile menu, citation panels, and publication search/filter. No dependencies.
 (function () {
   var root = document.documentElement;
 
@@ -41,17 +41,24 @@
     box.appendChild(btn);
   });
 
-  // ---- BibTeX: the button shows the record under the paper; Copy puts it on the clipboard
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest(".pub-bib, .bib-copy");
-    if (!btn) return;
-    if (btn.classList.contains("pub-bib")) {
-      var box = document.getElementById(btn.getAttribute("aria-controls"));
-      box.hidden = !box.hidden;
-      btn.setAttribute("aria-expanded", String(!box.hidden));
-      return;
-    }
-    var pre = btn.parentNode.querySelector("pre");
+  // ---- Cite: the button opens a panel under the paper with BibTeX, APA, MLA and IEEE tabs.
+  // The last style picked is remembered, so the next panel opens on it.
+  var citeStyle = "bibtex";
+  try { citeStyle = localStorage.getItem("citeStyle") || citeStyle; } catch (e) {}
+
+  function showStyle(box, style) {
+    Array.prototype.forEach.call(box.querySelectorAll(".cite-tab"), function (t) {
+      t.setAttribute("aria-selected", String(t.dataset.style === style));
+    });
+    Array.prototype.forEach.call(box.querySelectorAll(".cite-text"), function (p) {
+      p.hidden = p.dataset.style !== style;
+    });
+  }
+
+  function copyCitation(btn) {
+    var text = btn.closest(".cite").querySelector(".cite-text:not([hidden])");
+    var plain = text.textContent.trim();
+    var rich = text.querySelector("pre") ? null : text.querySelector("p").innerHTML;
     function done(ok) {
       btn.textContent = ok ? "Copied" : "Press Ctrl+C";
       setTimeout(function () { btn.textContent = "Copy"; }, 1500);
@@ -59,7 +66,7 @@
     function fallback() {
       // select the text so the user can copy it by hand if the clipboard API is unavailable
       var range = document.createRange();
-      range.selectNodeContents(pre);
+      range.selectNodeContents(text);
       var sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
@@ -67,10 +74,34 @@
       try { ok = document.execCommand("copy"); } catch (err) {}
       done(ok);
     }
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(pre.textContent).then(function () { done(true); }, fallback);
+    if (!navigator.clipboard || !window.isSecureContext) return fallback();
+    // APA/MLA/IEEE go out as rich text too, so the italics survive a paste into Word or Docs
+    if (rich && window.ClipboardItem && navigator.clipboard.write) {
+      navigator.clipboard.write([new ClipboardItem({
+        "text/plain": new Blob([plain], { type: "text/plain" }),
+        "text/html": new Blob([rich], { type: "text/html" })
+      })]).then(function () { done(true); }, function () {
+        navigator.clipboard.writeText(plain).then(function () { done(true); }, fallback);
+      });
     } else {
-      fallback();
+      navigator.clipboard.writeText(plain).then(function () { done(true); }, fallback);
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".pub-cite, .cite-tab, .cite-copy");
+    if (!btn) return;
+    if (btn.classList.contains("pub-cite")) {
+      var box = document.getElementById(btn.getAttribute("aria-controls"));
+      if (box.hidden) showStyle(box, citeStyle);
+      box.hidden = !box.hidden;
+      btn.setAttribute("aria-expanded", String(!box.hidden));
+    } else if (btn.classList.contains("cite-tab")) {
+      citeStyle = btn.dataset.style;
+      try { localStorage.setItem("citeStyle", citeStyle); } catch (err) {}
+      showStyle(btn.closest(".cite"), citeStyle);
+    } else {
+      copyCitation(btn);
     }
   });
 
