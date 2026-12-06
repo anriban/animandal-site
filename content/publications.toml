@@ -20,6 +20,42 @@
 
 [[publication]]
 year = 2026
+title = "Evaluating Frontier-Model Agent Skills with Open-Weight Models in a Science Gateway"
+authors = "K. Thareja, M. Rynge, A. Mandal, and E. Deelman"
+venue = "arXiv preprint arXiv:2611.31480, November 2026"
+type = "preprint"
+url = "https://arxiv.org/abs/2611.31480"
+bibtex = '''
+@misc{thareja2026evaluating,
+  title         = {Evaluating Frontier-Model Agent Skills with Open-Weight Models in a Science Gateway},
+  author        = {Komal Thareja and Mats Rynge and Anirban Mandal and Ewa Deelman},
+  year          = {2026},
+  eprint        = {2611.31480},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2611.31480}
+}
+'''
+
+[[publication]]
+year = 2026
+title = "PegasusAI Studio: Legible Cyberinfrastructure and Accountable AI Agents for Scientific Workflows"
+authors = "K. Thareja, M. Rynge, B. Aldikacti, A. Ju, I. Lumsden, A. Mandal, R. Mayani, K. W. Ng, H. Safri, M. Stealey, S. Swaminathan, M. Taufer, K. Vahi, M. Zink, and E. Deelman"
+venue = "arXiv preprint arXiv:2611.13309, November 2026"
+type = "preprint"
+url = "https://arxiv.org/abs/2611.13309"
+bibtex = '''
+@misc{thareja2026pegasusai,
+  title         = {PegasusAI Studio: Legible Cyberinfrastructure and Accountable AI Agents for Scientific Workflows},
+  author        = {Komal Thareja and Mats Rynge and Berent Aldikacti and Angelina Ju and Ian Lumsden and Anirban Mandal and Rajiv Mayani and Kin Wai Ng and Hamza Safri and Michael Stealey and Sai Swaminathan and Michela Taufer and Karan Vahi and Michael Zink and Ewa Deelman},
+  year          = {2026},
+  eprint        = {2611.13309},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2611.13309}
+}
+'''
+
+[[publication]]
+year = 2026
 title = "Complexity and Scale in AI-Assisted Workflow Management: A Federated Learning Case Study"
 authors = "K. Thareja, H. Safri, R. Mayani, A. Mandal, and E. Deelman"
 venue = "SC'26-W Proceedings of the 21st Workshop on Workflows in Support of Large-Scale Science (WORKS '26), Chicago, IL, November 2026"
