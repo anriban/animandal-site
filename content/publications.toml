@@ -103,6 +103,30 @@ selected = true
 
 [[publication]]
 year = 2026
+title = "PegasusAI: Next-Generation AI-Driven Scientific Workflow Management"
+authors = "A. Mandal, E. Deelman, M. Taufer, S. Swaminathan, and M. Zink"
+venue = "Poster at 2026 NSF CSSI PI Meeting, September 2026"
+type = "poster"
+url = "https://figshare.com/articles/poster/_b_PegasusAI_b_b_Next-Generation_AI-Driven_Scientific_Workflow_Management_b_/33416950?file=68215732"
+
+[[publication]]
+year = 2026
+title = "CyberInfrastructure Training for Electron Microscopy–Enabled Materials Science (CITEAM)"
+authors = "A. Mandal, E. Deelman, E. Campo, L. G. Salamanca-Riba, K. Vahi, E. Scott, Y. Guo, J. Cumings, and E. Cleveland"
+venue = "Poster at 2026 NSF Cybertraining PI Meeting, Bethesda, MD, September 2026"
+type = "poster"
+url = "https://figshare.com/articles/poster/_b_CyberInfrastructure_Training_for_b_b_Electron_Microscopy_Enabled_Materials_Science_CITEAM_b_/33416968?file=68143411"
+
+[[publication]]
+year = 2026
+title = "CyberInfrastructure Training and Education for Synchrotron X-Ray Science (X-CITE)"
+authors = "A. Mandal, M. Miller, E. Deelman, E. Scott, K. Vahi, W. Sun, P. Ko, K. Nygren, K. Soloway, R. Verberg, V. Kuznetsov, and B. Sorge"
+venue = "Poster at 2026 NSF Cybertraining PI Meeting, Bethesda, MD, September 2026"
+type = "poster"
+url = ""
+
+[[publication]]
+year = 2026
 title = "Kiso: A Foundation for Complex, Agentic, and Reproducible Experiments"
 authors = "R. Mayani, K. Vahi, M. Rynge, K. Thareja, X. Casas-Moreno, H. Jin, A. Mandal, F. Lordan, K. Raghavan, R. M. Badia, and E. Deelman"
 venue = "Frontier Complex Systems, 4:1800335. doi: 10.3389/fcpxs.2026.1800335, July 2026"

@@ -133,6 +133,30 @@ note = "Operating Systems, Compiler Construction, Design and Analysis of Algorit
 # kind: invited | panel | presentation | poster | tutorial | webinar
 
 [[talk]]
+date = "2026-10"
+title = "From Workflows to Swarms: Distributed Intelligence for a Resilient and Adaptive Computing Continuum"
+event = "IEEE eScience 2026, Naples, Italy"
+kind = "invited"
+
+[[talk]]
+date = "2026-10"
+title = "RENCI at a Glance - Data & AI"
+event = "MCNC Advisory Council"
+kind = "presentation"
+
+[[talk]]
+date = "2026-09"
+title = "The Network Is in the Workflow: From Grid Computing to Swarms of Scientific Agents"
+event = "2nd Workshop on Workflows, Intelligent Scientific Data, and Optimization for Automated Management, in conjunction with IEEE eScience 2026, Naples, Italy"
+kind = "invited"
+
+[[talk]]
+date = "2026-07"
+title = "Theme 3: Intelligent Data Ecosystems, Autonomous Science & Advanced Visualization: Beyond Traditional Discovery and Broader Science"
+event = "Breakout session, DOE ASCR Computer Science PI Meeting, Rockville, MD (July 21, 2026)"
+kind = "presentation"
+
+[[talk]]
 date = "2025-10"
 title = "PegasusAI: AI-Driven Scientific Workflow Management"
 event = "UNC Research Week: AI-Powered Solutions for Scientific Discoveries, Chapel Hill, NC"
