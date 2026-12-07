@@ -3,6 +3,13 @@
 # Fields: date ("YYYY-MM"), title, outlet, url, note (optional)
 
 [[item]]
+date = "2026-11"
+title = "PegasusAI Studio Helps AI Move from Writing Code to Doing Science"
+outlet = "USC ISI News"
+url = "https://www.isi.edu/news/91004/pegasusai-studio-helps-ai-move-from-writing-code-to-doing-science/"
+note = "Launch of the open-source PegasusAI Studio platform from the NSF PegasusAI project (USC/ISI, RENCI, UMass Amherst, UT Knoxville)"
+
+[[item]]
 date = "2026-08"
 title = "RENCI Hosts Inaugural REU Site"
 outlet = "RENCI News"
